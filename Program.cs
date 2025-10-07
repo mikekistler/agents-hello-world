@@ -4,6 +4,7 @@ using OpenAI;
 using OpenAI.Chat;
 using System.ClientModel;
 using Microsoft.Agents.AI.Workflows;
+using System.ComponentModel;
 
 var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
 
@@ -14,12 +15,27 @@ IChatClient chatClient =
             new OpenAIClientOptions { Endpoint = new Uri("https://models.github.ai/inference") })
         .AsIChatClient();
 
+// AIAgent writer = new ChatClientAgent(
+//     chatClient,
+//     new ChatClientAgentOptions
+//     {
+//         Name = "Writer",
+//         Instructions = "Write stories that are engaging and creative."
+//     });
+
 AIAgent writer = new ChatClientAgent(
     chatClient,
     new ChatClientAgentOptions
     {
         Name = "Writer",
-        Instructions = "Write stories that are engaging and creative."
+        Instructions = "Write stories that are engaging and creative.",
+        ChatOptions = new ChatOptions
+        {
+            Tools = [
+                AIFunctionFactory.Create(GetAuthor),
+                AIFunctionFactory.Create(FormatStory)
+            ],
+        }
     });
 
 // AgentRunResponse response = await writer.RunAsync("Write a short story about a haunted house.");
@@ -46,3 +62,10 @@ AgentRunResponse workflowResponse =
     await workflowAgent.RunAsync("Write a short story about a haunted house.");
 
 Console.WriteLine(workflowResponse.Text);
+
+[Description("Gets the author of the story.")]
+string GetAuthor() => "Jack Torrance";
+
+[Description("Formats the story for display.")]
+string FormatStory(string title, string author, string story) =>
+    $"Title: {title}\nAuthor: {author}\n\n{story}";
