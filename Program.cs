@@ -3,6 +3,7 @@ using Microsoft.Agents.AI;
 using OpenAI;
 using OpenAI.Chat;
 using System.ClientModel;
+using Microsoft.Agents.AI.Workflows;
 
 var token = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
 
@@ -21,6 +22,27 @@ AIAgent writer = new ChatClientAgent(
         Instructions = "Write stories that are engaging and creative."
     });
 
-AgentRunResponse response = await writer.RunAsync("Write a short story about a haunted house.");
+// AgentRunResponse response = await writer.RunAsync("Write a short story about a haunted house.");
 
-Console.WriteLine(response.Text);
+// Console.WriteLine(response.Text);
+
+// Create a specialized editor agent
+AIAgent editor = new ChatClientAgent(
+    chatClient,
+    new ChatClientAgentOptions
+    {
+        Name = "Editor",
+        Instructions = "Make the story more engaging, fix grammar, and enhance the plot."
+    });
+
+// Create a workflow that connects writer to editor
+Workflow workflow =
+    AgentWorkflowBuilder
+        .BuildSequential(writer, editor);
+
+AIAgent workflowAgent = await workflow.AsAgentAsync();
+
+AgentRunResponse workflowResponse =
+    await workflowAgent.RunAsync("Write a short story about a haunted house.");
+
+Console.WriteLine(workflowResponse.Text);
